@@ -1,0 +1,113 @@
+{
+  "info": {
+    "name": "ShopNest API Security Analysis - FUTURE_CS_03",
+    "description": "Manual requests matching the automated test suite (api_security_tests.py). Set {{base_url}} to http://127.0.0.1:5000 (vulnerable) or http://127.0.0.1:5001 (secure). Run 'Login' first to capture {{token}}.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:5000" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "0. Health check",
+      "request": { "method": "GET", "url": "{{base_url}}/api/v1/health" }
+    },
+    {
+      "name": "1. Login (as Aarav)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "var j = pm.response.json(); if (j.token) pm.collectionVariables.set('token', j.token);"
+      ]}}],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/api/v1/auth/login",
+        "body": { "mode": "raw", "raw": "{\"email\": \"aarav@shopnest.test\", \"password\": \"Aarav@2026\"}" }
+      }
+    },
+    {
+      "name": "F01 - BOLA: read another user's order (order 1002 belongs to Diya)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{base_url}}/api/v1/orders/1002"
+      }
+    },
+    {
+      "name": "F02 - Auth: login with unknown email (user enumeration check)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/api/v1/auth/login",
+        "body": { "mode": "raw", "raw": "{\"email\": \"no.such.user@shopnest.test\", \"password\": \"x\"}" }
+      }
+    },
+    {
+      "name": "F03 - Data exposure: GET /users/me (check for password_hash / api_key / internal_notes)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{base_url}}/api/v1/users/me"
+      }
+    },
+    {
+      "name": "F04 - Mass assignment: PATCH /users/me with role=admin in the body",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{base_url}}/api/v1/users/me",
+        "body": { "mode": "raw", "raw": "{\"name\": \"Aarav Shah\", \"role\": \"admin\"}" }
+      }
+    },
+    {
+      "name": "F05 - Broken function-level authz: GET /admin/users as a customer",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{base_url}}/api/v1/admin/users"
+      }
+    },
+    {
+      "name": "F06 - Rate limit probe: GET /products (run this request 30-40 times quickly)",
+      "request": { "method": "GET", "url": "{{base_url}}/api/v1/products" }
+    },
+    {
+      "name": "F07 - Input validation: negative order quantity",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{base_url}}/api/v1/orders",
+        "body": { "mode": "raw", "raw": "{\"product_id\": 1, \"quantity\": -5}" }
+      }
+    },
+    {
+      "name": "F07 - Injection: search with a quote character",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/products?q=mouse' OR '1'='1&limit=1000"
+      }
+    },
+    {
+      "name": "F08 - CORS test: request with an untrusted Origin header",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Origin", "value": "https://attacker.example" }],
+        "url": "{{base_url}}/api/v1/products"
+      }
+    },
+    {
+      "name": "F08 - Misconfiguration: invalid limit param (check for stack trace / Server header)",
+      "request": { "method": "GET", "url": "{{base_url}}/api/v1/products?limit=not-a-number" }
+    },
+    {
+      "name": "F09 - Inventory: old /api/v0/users endpoint (no auth required)",
+      "request": { "method": "GET", "url": "{{base_url}}/api/v0/users" }
+    }
+  ]
+}

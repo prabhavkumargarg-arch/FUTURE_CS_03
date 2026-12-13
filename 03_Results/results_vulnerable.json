@@ -1,0 +1,87 @@
+[
+  {
+    "id": "F01",
+    "name": "Broken Object Level Authorization (BOLA / IDOR)",
+    "vulnerable": true,
+    "evidence": [
+      "Logged in as one customer and requested another customer's order ID directly.",
+      "Result: HTTP 200 - returned the other customer's address and card digits"
+    ]
+  },
+  {
+    "id": "F02",
+    "name": "Broken Authentication",
+    "vulnerable": true,
+    "evidence": [
+      "Unknown email -> HTTP 404 'No account found with this email'",
+      "Wrong password -> HTTP 401 'Incorrect password'",
+      "Different responses let an attacker tell which emails are registered: True",
+      "Issued token has an expiry claim: False (no expiry means a stolen token works forever)"
+    ]
+  },
+  {
+    "id": "F03",
+    "name": "Broken Object Property Level Authorization (excessive data exposure)",
+    "vulnerable": true,
+    "evidence": [
+      "GET /api/v1/users/me returned fields: ['address', 'api_key', 'email', 'id', 'internal_notes', 'name', 'password_hash', 'phone', 'role']",
+      "Sensitive fields present: ['api_key', 'internal_notes', 'password_hash', 'role']"
+    ]
+  },
+  {
+    "id": "F04",
+    "name": "Mass Assignment",
+    "vulnerable": true,
+    "evidence": [
+      "PATCH /api/v1/users/me with {'role': 'admin'} in the body -> HTTP 200",
+      "Follow-up GET /api/v1/admin/users with the same (customer) token -> HTTP 200 - the client-supplied role field was accepted and granted admin access"
+    ]
+  },
+  {
+    "id": "F05",
+    "name": "Broken Function Level Authorization",
+    "vulnerable": true,
+    "evidence": [
+      "Called the admin-only endpoint /api/v1/admin/users while logged in as an ordinary customer.",
+      "Result: HTTP 200 - returned 3 user records"
+    ]
+  },
+  {
+    "id": "F06",
+    "name": "Unrestricted Resource Consumption (no rate limiting)",
+    "vulnerable": true,
+    "evidence": [
+      "Sent 40 quick GET /api/v1/products requests in a row (no delay between them).",
+      "Responses blocked with HTTP 429 (rate limited): 0 of 40",
+      "No request was throttled"
+    ]
+  },
+  {
+    "id": "F07",
+    "name": "Injection & Improper Input Validation",
+    "vulnerable": true,
+    "evidence": [
+      "POST /api/v1/orders with quantity=-5 -> HTTP 201 - order accepted with a negative quantity",
+      "GET /api/v1/products?q=mouse' OR '1'='1 -> HTTP 200, 1 items - the quote character changed query behaviour"
+    ]
+  },
+  {
+    "id": "F08",
+    "name": "Security Misconfiguration",
+    "vulnerable": true,
+    "evidence": [
+      "Sent Origin: https://attacker.example -> Access-Control-Allow-Origin: https://attacker.example, credentials allowed: True",
+      "Server header: 'Werkzeug/3.1.9 Python/3.13.18, ShopNest-API/1.4.2 (Werkzeug/3.1, Python/3.11)' (reveals software/version: True)",
+      "Sent an invalid 'limit' value -> response includes a stack trace: True"
+    ]
+  },
+  {
+    "id": "F09",
+    "name": "Improper Inventory Management (zombie API version)",
+    "vulnerable": true,
+    "evidence": [
+      "Requested the old, undocumented /api/v0/users endpoint.",
+      "Result: HTTP 200 - still live and returns 3 user records without any login"
+    ]
+  }
+]

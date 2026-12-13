@@ -1,0 +1,87 @@
+[
+  {
+    "id": "F01",
+    "name": "Broken Object Level Authorization (BOLA / IDOR)",
+    "vulnerable": false,
+    "evidence": [
+      "Logged in as one customer and requested another customer's order ID directly.",
+      "Result: HTTP 404 - access denied"
+    ]
+  },
+  {
+    "id": "F02",
+    "name": "Broken Authentication",
+    "vulnerable": false,
+    "evidence": [
+      "Unknown email -> HTTP 401 'Invalid email or password'",
+      "Wrong password -> HTTP 401 'Invalid email or password'",
+      "Different responses let an attacker tell which emails are registered: False",
+      "Issued token has an expiry claim: True (no expiry means a stolen token works forever)"
+    ]
+  },
+  {
+    "id": "F03",
+    "name": "Broken Object Property Level Authorization (excessive data exposure)",
+    "vulnerable": false,
+    "evidence": [
+      "GET /api/v1/users/me returned fields: []",
+      "Sensitive fields present: none"
+    ]
+  },
+  {
+    "id": "F04",
+    "name": "Mass Assignment",
+    "vulnerable": false,
+    "evidence": [
+      "PATCH /api/v1/users/me with {'role': 'admin'} in the body -> HTTP 401",
+      "Follow-up GET /api/v1/admin/users with the same (customer) token -> HTTP 401 - still denied"
+    ]
+  },
+  {
+    "id": "F05",
+    "name": "Broken Function Level Authorization",
+    "vulnerable": false,
+    "evidence": [
+      "Called the admin-only endpoint /api/v1/admin/users while logged in as an ordinary customer.",
+      "Result: HTTP 401 - access denied"
+    ]
+  },
+  {
+    "id": "F06",
+    "name": "Unrestricted Resource Consumption (no rate limiting)",
+    "vulnerable": false,
+    "evidence": [
+      "Sent 40 quick GET /api/v1/products requests in a row (no delay between them).",
+      "Responses blocked with HTTP 429 (rate limited): 13 of 40",
+      "Excess requests were throttled as expected"
+    ]
+  },
+  {
+    "id": "F07",
+    "name": "Injection & Improper Input Validation",
+    "vulnerable": false,
+    "evidence": [
+      "POST /api/v1/orders with quantity=-5 -> HTTP 400 - rejected",
+      "GET /api/v1/products?q=mouse' OR '1'='1 -> HTTP 200, 0 items - treated as a plain search term"
+    ]
+  },
+  {
+    "id": "F08",
+    "name": "Security Misconfiguration",
+    "vulnerable": false,
+    "evidence": [
+      "Sent Origin: https://attacker.example -> Access-Control-Allow-Origin: (none), credentials allowed: False",
+      "Server header: 'ShopNest' (reveals software/version: False)",
+      "Sent an invalid 'limit' value -> response includes a stack trace: False"
+    ]
+  },
+  {
+    "id": "F09",
+    "name": "Improper Inventory Management (zombie API version)",
+    "vulnerable": false,
+    "evidence": [
+      "Requested the old, undocumented /api/v0/users endpoint.",
+      "Result: HTTP 410 - correctly retired"
+    ]
+  }
+]
